@@ -4,6 +4,7 @@ import {
   LengthFieldBasedFrameDecoder,
   LengthFieldPrepender,
   ServerBootstrap,
+  type ByteBuf,
   type Channel,
   type HandlerContext,
 } from '@netifyjs/netify'
@@ -33,6 +34,29 @@ class EchoHandler extends InboundHandlerAdapter {
   }
 }
 
+/**
+ * Echoes frames back untouched
+ * @class
+ */
+class RelayHandler extends InboundHandlerAdapter {
+  /**
+   * Queues the frame by reference
+   * @param context the connection
+   * @param message a whole frame, length field included
+   */
+  public override channelRead(context: HandlerContext, message: unknown): void {
+    context.channel.writeEncodedSync(message as ByteBuf)
+  }
+
+  /**
+   * One flush for the batch
+   * @param context the connection
+   */
+  public override channelReadComplete(context: HandlerContext): void {
+    context.channel.flushEncoded()
+  }
+}
+
 const { port } = argumentsOf()
 if (cores > 1 && Cluster.workerId === null) {
   const cluster = new Cluster({
@@ -51,6 +75,20 @@ if (cores > 1 && Cluster.workerId === null) {
     .options({ reusePort: cores > 1 })
     .childOptions({ logger: new SilentLogger() })
     .childHandler((channel: Channel): void => {
+      if (Bun.env.BENCH_RELAY === '1' || Bun.env.BENCH_RELAY === '2') {
+        channel.pipeline
+          .addLast<LengthFieldBasedFrameDecoder>(
+            'framer',
+            new LengthFieldBasedFrameDecoder({
+              maxFrameLength: 64 * 1024,
+              lengthFieldLength: 4,
+              joinFrames: Bun.env.BENCH_RELAY === '2',
+            }),
+          )
+          .addLast<RelayHandler>('relay', new RelayHandler())
+        return
+      }
+
       channel.pipeline
         .addLast<LengthFieldBasedFrameDecoder>(
           'framer',

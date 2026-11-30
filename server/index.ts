@@ -5,6 +5,7 @@ import {
   LengthFieldBasedFrameDecoder,
   LengthFieldPrepender,
   ServerBootstrap,
+  type ByteBuf,
   type Channel,
   type HandlerContext,
 } from '@netifyjs/netify'
@@ -34,9 +35,32 @@ class BatchEchoHandler extends InboundHandlerAdapter {
 }
 
 /**
+ * Echoes frames back untouched
+ * @class
+ */
+class RelayHandler extends InboundHandlerAdapter<ByteBuf> {
+  /**
+   * Queues the frame by reference
+   * @param context the connection
+   * @param frame header and body
+   */
+  public override channelRead(context: HandlerContext, frame: ByteBuf): void {
+    context.channel.writeEncodedSync(frame)
+  }
+
+  /**
+   * One flush for the whole batch
+   * @param context the connection
+   */
+  public override channelReadComplete(context: HandlerContext): void {
+    context.channel.flushEncoded()
+  }
+}
+
+/**
  * Which echo server to run
  */
-type Variant = 'raw' | 'netify' | 'framed'
+type Variant = 'raw' | 'netify' | 'framed' | 'relay' | 'joined'
 
 /**
  * Per-socket state for the raw server
@@ -109,7 +133,7 @@ const startRaw = (port: number): number => {
  * @param port where to listen, 0 for any
  */
 const startNetify = async (
-  variant: 'netify' | 'framed',
+  variant: 'netify' | 'framed' | 'relay' | 'joined',
   port: number,
 ): Promise<number> => {
   const server = await new ServerBootstrap()
@@ -138,6 +162,20 @@ const startNetify = async (
             'prepender',
             new LengthFieldPrepender({ lengthFieldLength: 4 }),
           )
+      }
+
+      if (variant === 'relay' || variant === 'joined') {
+        channel.pipeline
+          .addLast<LengthFieldBasedFrameDecoder>(
+            'framer',
+            new LengthFieldBasedFrameDecoder({
+              maxFrameLength: 1024 * 1024,
+              lengthFieldLength: 4,
+              joinFrames: variant === 'joined',
+            }),
+          )
+          .addLast<RelayHandler>('relay', new RelayHandler())
+        return
       }
 
       channel.pipeline.addLast<BatchEchoHandler>('echo', new BatchEchoHandler())
