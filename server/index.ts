@@ -35,6 +35,39 @@ class BatchEchoHandler extends InboundHandlerAdapter {
 }
 
 /**
+ * Awaits a write and a flush for every message
+ * @class
+ */
+class NaiveEchoHandler extends InboundHandlerAdapter {
+  /**
+   * Sends it back and waits for the socket to take it
+   * @param context used to write the reply
+   * @param message what to send back
+   */
+  public override async channelRead(
+    context: HandlerContext,
+    message: unknown,
+  ): Promise<void> {
+    await context.writeAndFlush(message)
+  }
+}
+
+/**
+ * Flushes after every message without waiting
+ * @class
+ */
+class EagerEchoHandler extends InboundHandlerAdapter {
+  /**
+   * Sends it back straight away
+   * @param context used to write the reply
+   * @param message what to send back
+   */
+  public override channelRead(context: HandlerContext, message: unknown): void {
+    context.writeAndFlushSync(message)
+  }
+}
+
+/**
  * Echoes frames back untouched
  * @class
  */
@@ -60,7 +93,14 @@ class RelayHandler extends InboundHandlerAdapter<ByteBuf> {
 /**
  * Which echo server to run
  */
-type Variant = 'raw' | 'netify' | 'framed' | 'relay' | 'joined'
+type Variant =
+  | 'raw'
+  | 'netify'
+  | 'naive'
+  | 'eager'
+  | 'framed'
+  | 'relay'
+  | 'joined'
 
 /**
  * Per-socket state for the raw server
@@ -133,7 +173,7 @@ const startRaw = (port: number): number => {
  * @param port where to listen, 0 for any
  */
 const startNetify = async (
-  variant: 'netify' | 'framed' | 'relay' | 'joined',
+  variant: Exclude<Variant, 'raw'>,
   port: number,
 ): Promise<number> => {
   const server = await new ServerBootstrap()
@@ -148,7 +188,7 @@ const startNetify = async (
       noDelay: Bun.env.NODELAY !== '0',
     })
     .childHandler((channel: Channel): void => {
-      if (variant === 'framed') {
+      if (variant === 'framed' || variant === 'naive' || variant === 'eager') {
         channel.pipeline
           .addLast<LengthFieldBasedFrameDecoder>(
             'framer',
@@ -175,6 +215,16 @@ const startNetify = async (
             }),
           )
           .addLast<RelayHandler>('relay', new RelayHandler())
+        return
+      }
+
+      if (variant === 'naive') {
+        channel.pipeline.addLast<NaiveEchoHandler>('echo', new NaiveEchoHandler())
+        return
+      }
+
+      if (variant === 'eager') {
+        channel.pipeline.addLast<EagerEchoHandler>('echo', new EagerEchoHandler())
         return
       }
 

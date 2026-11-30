@@ -14,6 +14,7 @@
     "websocket": "bun websocket/index.ts",
     "offload": "bun offload/index.ts",
     "chaos": "bun chaos/index.ts",
+    "fanout": "bun fanout/index.ts",
     "typecheck": "bun --bun tsc --noEmit"
   },
   "dependencies": {
