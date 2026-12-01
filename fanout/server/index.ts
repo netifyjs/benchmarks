@@ -16,7 +16,15 @@ import { SilentLogger } from '../../support/index.ts'
 /**
  * How the server gets a tick to everyone
  */
-type Variant = 'each' | 'tick' | 'loop' | 'publish'
+type Variant =
+  | 'each'
+  | 'tick'
+  | 'loop'
+  | 'publish'
+  | 'bareeach'
+  | 'baretick'
+  | 'bareloop'
+  | 'barepublish'
 
 /**
  * Body of every update
@@ -122,9 +130,96 @@ const startWebSocket = async (): Promise<[number, () => void]> => {
   return [server.port, variant === 'loop' ? loop : publish]
 }
 
+/**
+ * Starts a bare Bun TCP server and returns its port and how to send a tick
+ */
+const startBareTcp = (): [number, () => void] => {
+  const sockets = new Set<import('bun').Socket>()
+  const frame = new Uint8Array(BODY + 4).fill(7)
+  new DataView(frame.buffer).setUint32(0, BODY)
+  const joined = new Uint8Array(frame.length * UPDATES)
+  for (let update = 0; update < UPDATES; update++) {
+    joined.set(frame, update * frame.length)
+  }
+
+  const listener = Bun.listen({
+    hostname: '127.0.0.1',
+    port: 0,
+    socket: {
+      /**
+       * Remembers the client
+       */
+      open: (socket: import('bun').Socket): void => {
+        sockets.add(socket)
+      },
+      /**
+       * Nothing comes in
+       */
+      data: (): void => undefined,
+    },
+  })
+  const bareEach = (): void => {
+    for (const socket of sockets) {
+      for (let update = 0; update < UPDATES; update++) socket.write(frame)
+    }
+  }
+  const bareTick = (): void => {
+    for (const socket of sockets) socket.write(joined)
+  }
+
+  return [listener.port, variant === 'bareeach' ? bareEach : bareTick]
+}
+
+/**
+ * Starts a bare Bun WebSocket server and returns its port and how to send a tick
+ */
+const startBareWebSocket = (): [number, () => void] => {
+  type Bare = import('bun').ServerWebSocket<undefined>
+  const sockets = new Set<Bare>()
+  const burst = (socket: Bare): void => {
+    for (let update = 0; update < UPDATES; update++) socket.sendBinary(payload)
+  }
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    /**
+     * Upgrades everything
+     */
+    fetch: (request: Request, upgrading): Response | undefined =>
+      upgrading.upgrade(request) ? undefined : new Response(null, { status: 400 }),
+    websocket: {
+      /**
+       * Remembers the client and puts it in the room
+       */
+      open: (socket: Bare): void => {
+        sockets.add(socket)
+        socket.subscribe('room')
+      },
+      /**
+       * Nothing comes in
+       */
+      message: (): void => undefined,
+    },
+  })
+  const bareLoop = (): void => {
+    for (const socket of sockets) socket.cork(burst)
+  }
+  const barePublish = (): void => {
+    for (let update = 0; update < UPDATES; update++) {
+      server.publish('room', payload)
+    }
+  }
+
+  return [server.port ?? 0, variant === 'bareloop' ? bareLoop : barePublish]
+}
+
 let port: number
 let send: () => void
-if (variant === 'each' || variant === 'tick') {
+if (variant === 'bareeach' || variant === 'baretick') {
+  ;[port, send] = startBareTcp()
+} else if (variant === 'bareloop' || variant === 'barepublish') {
+  ;[port, send] = startBareWebSocket()
+} else if (variant === 'each' || variant === 'tick') {
   port = await startTcp()
   send = variant === 'each' ? each : tick
 } else {
