@@ -116,7 +116,7 @@ const measure = async (variant: string): Promise<number> => {
     line.startsWith('ready'),
   )
   const port = ready.split(' ')[1] ?? ''
-  const websocket = variant === 'loop' || variant === 'publish'
+  const websocket = variant.endsWith('loop') || variant.endsWith('publish')
   const loads = Array.from({ length: LOADS }, () =>
     Bun.spawn({
       cmd: ['bun', import.meta.path, websocket ? 'ws' : 'tcp', port],
@@ -160,10 +160,24 @@ if (Bun.argv[2] === 'tcp' || Bun.argv[2] === 'ws') {
   console.log(
     `${String(LOADS * PER_LOAD)} clients, ${String(BODY)} byte updates, deliveries a second`,
   )
-  for (const variant of variants) {
-    const value = await measure(variant)
+  const rounds = Number(Bun.argv[3] ?? 1)
+  const results = new Map<string, number[]>()
+  for (let round = 0; round < rounds; round++) {
+    for (const variant of variants) {
+      const values = results.get(variant) ?? []
+      values.push(await measure(variant))
+      results.set(variant, values)
+    }
+  }
+
+  for (const [variant, values] of results) {
+    values.sort((a: number, b: number): number => a - b)
+    const shown = values
+      .map((value: number): string => `${String(Math.round(value / 1000))}k`)
+      .join(' ')
+    const median = values[Math.floor(values.length / 2)] ?? 0
     console.log(
-      `${variant.padEnd(8)} ${Math.round(value).toLocaleString('en-GB').padStart(12)}`,
+      `${variant.padEnd(12)} ${Math.round(median).toLocaleString('en-GB').padStart(12)}   ${shown}`,
     )
   }
 
