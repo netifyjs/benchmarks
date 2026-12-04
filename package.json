@@ -15,6 +15,7 @@
     "offload": "bun offload/index.ts",
     "chaos": "bun chaos/index.ts",
     "fanout": "bun fanout/index.ts",
+    "protocol": "bun protocol/index.ts",
     "typecheck": "bun --bun tsc --noEmit"
   },
   "dependencies": {
