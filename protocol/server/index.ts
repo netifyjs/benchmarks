@@ -25,6 +25,13 @@ switch (variant) {
     break
   }
 
+  case 'kit':
+  case 'kitplain': {
+    const { KitServer } = await import('./kit/index.ts')
+    await KitServer.listen(port, scenario, variant === 'kit')
+    break
+  }
+
   case 'photon': {
     const { PhotonHost } = await import('./photon/index.ts')
     await PhotonHost.listen(port, link, gateway)
