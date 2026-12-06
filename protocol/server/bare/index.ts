@@ -273,7 +273,7 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
     view.setUint32(0, 5)
     view.setUint8(4, BareOperation.JOIN)
     view.setUint32(5, this.last)
-    channel.writeAndFlushEncodedSync(reply)
+    channel.send(reply)
   }
 
   /**
@@ -333,7 +333,7 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
 
       BareServer.header(reply, 0, size, room)
       reply.set(frame.array.subarray(from, from + size), BareServer.lead)
-      channel.writeAndFlushEncodedSync(reply)
+      channel.send(reply)
       return
     }
 
@@ -341,8 +341,8 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
 
     BareServer.header(staging, at, size, room)
     ByteBuf.copyBytes(frame.array, from, staging, at + BareServer.lead, size)
-    channel.commitStaged()
-    channel.flushEncoded()
+    channel.commit()
+    channel.flush()
   }
 
   /**
@@ -384,7 +384,7 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
       return
     }
 
-    this.crowds[room]?.broadcastSync(
+    this.crowds[room]?.broadcast(
       line,
       except === null ? null : ChannelGroup.except(except),
     )
@@ -407,6 +407,6 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
    * @param bytes the line as it goes on the wire
    */
   private readonly relayed = (topic: string, bytes: Uint8Array): void => {
-    this.crowds[Number(topic.slice(1))]?.broadcastSync(bytes)
+    this.crowds[Number(topic.slice(1))]?.broadcast(bytes)
   }
 }

@@ -25,7 +25,7 @@ export class BareLoad {
     const inbox = new Inbox()
     const channel = await Inbox.connect(port, null, inbox)
 
-    channel.writeAndFlushEncodedSync(BareLoad.frame(1, place.index, ''))
+    channel.send(BareLoad.frame(1, place.index, ''))
     await inbox.next<ByteBuf>(ByteBuf)
 
     const operation = workload === 'echo' ? 3 : apart ? 4 : 2

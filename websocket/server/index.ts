@@ -23,7 +23,7 @@ class Echo extends InboundHandlerAdapter {
    */
   public override channelRead(context: HandlerContext, message: unknown): void {
     if (message instanceof BinaryWebSocketFrame) {
-      context.writeSync(new BinaryWebSocketFrame(message.content))
+      context.write(new BinaryWebSocketFrame(message.content))
     }
   }
 

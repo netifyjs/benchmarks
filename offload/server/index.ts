@@ -36,8 +36,8 @@ class Bytes extends InboundHandlerAdapter {
   public override channelRead(
     context: HandlerContext,
     message: unknown,
-  ): Promise<void> {
-    return context.fireChannelRead(
+  ): void {
+    context.fireChannelRead(
       message instanceof ByteBuf
         ? message.readBytes(message.readableBytes)
         : message,
@@ -56,15 +56,15 @@ class Inline extends InboundHandlerAdapter {
    * @param message the frame
    */
   public override channelRead(context: HandlerContext, message: unknown): void {
-    if (message instanceof Uint8Array) context.writeSync(burn(message, micros))
+    if (message instanceof Uint8Array) context.write(burn(message, micros))
   }
 
   /**
    * One flush per batch
    * @param context where to flush
    */
-  public override channelReadComplete(context: HandlerContext): Promise<void> {
-    return context.flush()
+  public override channelReadComplete(context: HandlerContext): void {
+    context.flush()
   }
 }
 
@@ -79,15 +79,15 @@ class Echo extends InboundHandlerAdapter {
    * @param message the worker's output
    */
   public override channelRead(context: HandlerContext, message: unknown): void {
-    context.writeSync(message)
+    context.write(message)
   }
 
   /**
    * One flush per batch
    * @param context where to flush
    */
-  public override channelReadComplete(context: HandlerContext): Promise<void> {
-    return context.flush()
+  public override channelReadComplete(context: HandlerContext): void {
+    context.flush()
   }
 }
 

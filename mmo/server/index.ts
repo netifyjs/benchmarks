@@ -11,7 +11,7 @@ import {
 import { SilentLogger } from '../../support/index.ts'
 
 /**
- * Where a player is, all we simulate
+ * Where a player is
  */
 type Player = {
   /**
@@ -40,7 +40,7 @@ type Player = {
  */
 type Report = {
   /**
-   * Ticks timed, only counting once someone has joined
+   * Ticks timed since the first player joined
    */
   readonly ticks: number
 
@@ -154,7 +154,7 @@ const timer = setInterval((): void => {
     }
 
     sent += snapshot.readableBytes * zone.group.size
-    zone.group.broadcastSync(snapshot)
+    zone.group.broadcast(snapshot)
   }
 
   if (joined > 0) times.push(performance.now() - tickStart)

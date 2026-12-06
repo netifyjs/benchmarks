@@ -69,7 +69,7 @@ const payload = new Uint8Array(BODY).fill(7)
 const each = (): void => {
   for (const channel of group) {
     for (let update = 0; update < UPDATES; update++) {
-      channel.writeAndFlushSync(payload)
+      channel.writeAndFlush(payload)
     }
   }
 }
@@ -79,8 +79,8 @@ const each = (): void => {
  */
 const tick = (): void => {
   for (const channel of group) {
-    for (let update = 0; update < UPDATES; update++) channel.writeSync(payload)
-    void channel.flush()
+    for (let update = 0; update < UPDATES; update++) channel.write(payload)
+    channel.flush()
   }
 }
 
@@ -117,7 +117,7 @@ const startWebSocket = async (): Promise<[number, () => void]> => {
   const loop = (): void => {
     for (const channel of server.channels) {
       for (let update = 0; update < UPDATES; update++) {
-        channel.writeAndFlushSync(payload)
+        channel.writeAndFlush(payload)
       }
     }
   }

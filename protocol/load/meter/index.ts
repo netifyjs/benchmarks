@@ -154,7 +154,7 @@ export class Counter extends InboundHandlerAdapter implements Gauge {
    */
   public send(count: number): void {
     for (let sent = 0; sent < count; sent++) {
-      this.channel.writeAndFlushSync(this.packet)
+      this.channel.writeAndFlush(this.packet)
     }
   }
 }
@@ -310,7 +310,7 @@ export class Meter extends InboundHandlerAdapter implements Gauge {
    */
   public send(count: number): void {
     for (let left = count; left > 0; left -= this.copies) {
-      this.channel.writeAndFlushEncodedSync(
+      this.channel.send(
         this.requests.subarray(0, Math.min(left, this.copies) * this.size),
       )
     }

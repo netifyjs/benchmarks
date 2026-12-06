@@ -22,15 +22,15 @@ class BatchEchoHandler extends InboundHandlerAdapter {
    * @param message what to send back
    */
   public override channelRead(context: HandlerContext, message: unknown): void {
-    context.writeSync(message)
+    context.write(message)
   }
 
   /**
    * One flush for the whole batch
    * @param context used to flush
    */
-  public override channelReadComplete(context: HandlerContext): Promise<void> {
-    return context.flush()
+  public override channelReadComplete(context: HandlerContext): void {
+    context.flush()
   }
 }
 
@@ -48,7 +48,8 @@ class NaiveEchoHandler extends InboundHandlerAdapter {
     context: HandlerContext,
     message: unknown,
   ): Promise<void> {
-    await context.writeAndFlush(message)
+    context.writeAndFlush(message)
+    await context.channel.flushed()
   }
 }
 
@@ -63,7 +64,7 @@ class EagerEchoHandler extends InboundHandlerAdapter {
    * @param message what to send back
    */
   public override channelRead(context: HandlerContext, message: unknown): void {
-    context.writeAndFlushSync(message)
+    context.writeAndFlush(message)
   }
 }
 
@@ -78,7 +79,7 @@ class RelayHandler extends InboundHandlerAdapter<ByteBuf> {
    * @param frame header and body
    */
   public override channelRead(context: HandlerContext, frame: ByteBuf): void {
-    context.channel.writeEncodedSync(frame)
+    context.channel.send(frame)
   }
 
   /**
@@ -86,7 +87,7 @@ class RelayHandler extends InboundHandlerAdapter<ByteBuf> {
    * @param context the connection
    */
   public override channelReadComplete(context: HandlerContext): void {
-    context.channel.flushEncoded()
+    context.channel.flush()
   }
 }
 
@@ -113,7 +114,7 @@ type RawState = {
 }
 
 /**
- * Plain Bun echo with no framework, the ceiling we compare against
+ * Plain Bun echo with no framework
  * @param port where to listen, 0 for any
  */
 const startRaw = (port: number): number => {
@@ -147,7 +148,7 @@ const startRaw = (port: number): number => {
           queue.push(bytes.subarray(Math.max(written, 0)))
       },
       /**
-       * Works through the backlog until the socket fills up again
+       * Works through the backlog till the socket fills up again
        */
       drain: (socket): void => {
         const queue = socket.data.queue

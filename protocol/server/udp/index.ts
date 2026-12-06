@@ -75,13 +75,13 @@ export class BareDatagrams extends InboundHandlerAdapter<DatagramPacket> {
 
     if (operation === 1) crowd.push(sender)
     if (operation !== 4) {
-      context.channel.writeAndFlushSync(new DatagramPacket(bytes, sender))
+      context.channel.writeAndFlush(new DatagramPacket(bytes, sender))
       return
     }
 
     for (const member of crowd) {
       if (member.port === sender.port) continue
-      context.channel.writeAndFlushSync(new DatagramPacket(bytes, member))
+      context.channel.writeAndFlush(new DatagramPacket(bytes, member))
     }
   }
 }

@@ -28,7 +28,7 @@ switch (variant) {
   case 'kit':
   case 'kitplain': {
     const { KitServer } = await import('./kit/index.ts')
-    await KitServer.listen(port, scenario, variant === 'kit')
+    await KitServer.listen(port, scenario, variant === 'kit', link, gateway)
     break
   }
 

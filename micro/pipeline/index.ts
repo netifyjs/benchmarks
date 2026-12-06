@@ -10,7 +10,7 @@ import { bench, group } from 'mitata'
 import { createChannel } from '../../support/index.ts'
 
 /**
- * Does nothing but forward, so we measure pure hop cost
+ * Forwards everything untouched
  * @class
  */
 class PassThroughHandler extends DuplexHandlerAdapter {
@@ -22,8 +22,8 @@ class PassThroughHandler extends DuplexHandlerAdapter {
   public override channelRead(
     context: HandlerContext,
     message: unknown,
-  ): Promise<void> {
-    return context.fireChannelRead(message)
+  ): void {
+    context.fireChannelRead(message)
   }
 
   /**
@@ -34,26 +34,8 @@ class PassThroughHandler extends DuplexHandlerAdapter {
   public override write(
     context: HandlerContext,
     message: unknown,
-  ): Promise<void> {
-    return context.write(message)
-  }
-}
-
-/**
- * Forwards with an await, to see what async handlers cost
- * @class
- */
-class AsyncHandler extends InboundHandlerAdapter {
-  /**
-   * Awaits the rest of the pipeline before returning
-   * @param context the next hop
-   * @param message passed through untouched
-   */
-  public override async channelRead(
-    context: HandlerContext,
-    message: unknown,
-  ): Promise<void> {
-    await context.fireChannelRead(message)
+  ): void {
+    context.write(message)
   }
 }
 
@@ -68,15 +50,15 @@ class EchoHandler extends InboundHandlerAdapter {
    * @param message the bytes to echo
    */
   public override channelRead(context: HandlerContext, message: unknown): void {
-    context.writeSync(message)
+    context.write(message)
   }
 
   /**
    * Flushes the batch in one go
    * @param context the channel to flush
    */
-  public override channelReadComplete(context: HandlerContext): Promise<void> {
-    return context.flush()
+  public override channelReadComplete(context: HandlerContext): void {
+    context.flush()
   }
 }
 
@@ -109,30 +91,23 @@ export class PipelineSuite {
     const reads = await PipelineSuite.deep()
     const writes = await PipelineSuite.deep()
     const queued = await PipelineSuite.deep()
-    const awaited = (await createChannel(new AsyncHandler())).channel
     const echo = (await createChannel(new EchoHandler())).channel
     const message = ByteBuf.allocate(16)
     const bytes = new Uint8Array(16)
 
     group('DefaultChannelPipelineBenchmark', (): void => {
       bench('fireChannelRead through 16 handlers', (): void => {
-        void reads.pipeline.fireChannelRead(message)
+        reads.pipeline.fireChannelRead(message)
       })
-      bench('handleData through the event queue', (): void => {
-        void queued.handleData(bytes)
+      bench('receiveBytes through 16 handlers', (): void => {
+        queued.receiveBytes(bytes)
       })
-      bench('echo read through the event queue', (): void => {
-        void echo.handleData(bytes)
+      bench('echo read through the pipeline', (): void => {
+        echo.receiveBytes(bytes)
       })
       bench('writeAndFlush through 16 handlers', (): void => {
-        void writes.writeAndFlush(bytes)
+        writes.writeAndFlush(bytes)
       })
-      bench(
-        'fireChannelRead through an async handler',
-        async (): Promise<void> => {
-          await awaited.pipeline.fireChannelRead(message)
-        },
-      )
     })
   }
 }

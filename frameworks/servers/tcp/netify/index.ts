@@ -22,15 +22,15 @@ class EchoHandler extends InboundHandlerAdapter {
    * @param message the frame
    */
   public override channelRead(context: HandlerContext, message: unknown): void {
-    context.writeSync(message)
+    context.write(message)
   }
 
   /**
    * Sends what's queued
    * @param context where it goes
    */
-  public override channelReadComplete(context: HandlerContext): Promise<void> {
-    return context.flush()
+  public override channelReadComplete(context: HandlerContext): void {
+    context.flush()
   }
 }
 
@@ -45,7 +45,7 @@ class RelayHandler extends InboundHandlerAdapter {
    * @param message a whole frame, length field included
    */
   public override channelRead(context: HandlerContext, message: unknown): void {
-    context.channel.writeEncodedSync(message as ByteBuf)
+    context.channel.send(message as ByteBuf)
   }
 
   /**
@@ -53,7 +53,7 @@ class RelayHandler extends InboundHandlerAdapter {
    * @param context the connection
    */
   public override channelReadComplete(context: HandlerContext): void {
-    context.channel.flushEncoded()
+    context.channel.flush()
   }
 }
 

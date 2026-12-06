@@ -132,7 +132,7 @@ class Load {
       delimited,
     )
     for (const name of seat.channel.pipeline.names()) {
-      seat.channel.pipeline.remove<ChannelHandler>(name)
+      seat.channel.pipeline.remove(name)
     }
 
     seat.channel.pipeline.addLast<Meter>('meter', meter)
@@ -149,7 +149,7 @@ class Load {
     const last = seat.channel.pipeline.names().at(-1)
     if (last === undefined) throw new Error('Connection has no handlers')
 
-    seat.channel.pipeline.replace<Counter>(last, 'counter', counter)
+    seat.channel.pipeline.replace(last, 'counter', counter)
     return counter
   }
 
@@ -251,6 +251,17 @@ class Load {
       case 'bare-udp': {
         const { UdpLoad } = await import('./udp/index.ts')
         return UdpLoad.sit(this.port, place, this.workload)
+      }
+
+      case 'kit':
+      case 'kitplain': {
+        const { BareLoad } = await import('./bare/index.ts')
+        return BareLoad.sit(
+          this.scenario.portOf(this.port, place.zone),
+          place,
+          this.workload,
+          false,
+        )
       }
 
       default: {

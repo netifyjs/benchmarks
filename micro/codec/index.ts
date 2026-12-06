@@ -181,16 +181,16 @@ export class CodecSuite {
 
     group('HttpRequestDecoderBenchmark', (): void => {
       bench('decode whole request', (): void => {
-        void whole.handleData(CodecSuite.request)
+        void whole.receiveBytes(CodecSuite.request)
       })
       bench('decode request in 16 byte chunks', (): void => {
-        for (const piece of pieces) void split.handleData(piece)
+        for (const piece of pieces) void split.receiveBytes(piece)
       })
     })
 
     group('LengthFieldBasedFrameDecoderBenchmark', (): void => {
       bench('decode 32 frames of 64 bytes', (): void => {
-        void framed.handleData(frames)
+        void framed.receiveBytes(frames)
       })
     })
 

@@ -31,11 +31,6 @@ export class SilentLogger implements Logger {
  */
 export class NullTransport implements Transport {
   /**
-   * Always false, it acts like a stream
-   */
-  public readonly datagram: boolean
-
-  /**
    * Placeholder peer address
    */
   public readonly remoteAddress: string
@@ -59,7 +54,6 @@ export class NullTransport implements Transport {
    * Pretends to be a loopback peer
    */
   public constructor() {
-    this.datagram = false
     this.remoteAddress = '127.0.0.1'
     this.remotePort = 0
     this.written = 0
@@ -72,7 +66,7 @@ export class NullTransport implements Transport {
    */
   public write(bytes: Uint8Array): number {
     this.written += bytes.length
-    if (this.loopback !== null) void this.loopback.handleData(bytes.slice())
+    if (this.loopback !== null) void this.loopback.receiveBytes(bytes.slice())
     return bytes.length
   }
 
@@ -96,8 +90,8 @@ export class NullTransport implements Transport {
   /**
    * No backpressure to apply
    */
-  public pause(): void {
-    return
+  public pause(): boolean {
+    return true
   }
 
   /**
@@ -173,6 +167,6 @@ export const createChannel = async (
     channel.pipeline.addLast<ChannelHandler>(`handler${String(index)}`, handler)
   })
   channel.pipeline.addLast<Sink>('sink', sink)
-  await channel.activate()
+  channel.activate()
   return { channel, sink, transport }
 }

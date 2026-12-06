@@ -33,15 +33,15 @@ class HelloHandler extends InboundHandlerAdapter<unknown> {
       : new FullHttpResponse(HttpResponseStatus.NOT_FOUND, 'Not Found')
     response.headers.set('Content-Type', 'text/plain')
     response.setContentLength(response.content.readableBytes)
-    context.writeSync(response)
+    context.write(response)
   }
 
   /**
    * Sends what's queued
    * @param context where it goes
    */
-  public override channelReadComplete(context: HandlerContext): Promise<void> {
-    return context.flush()
+  public override channelReadComplete(context: HandlerContext): void {
+    context.flush()
   }
 }
 

@@ -21,7 +21,7 @@ class EchoHandler extends InboundHandlerAdapter {
    */
   public override channelRead(context: HandlerContext, message: unknown): void {
     if (message instanceof DatagramPacket) {
-      context.writeSync(message.reply(message.content))
+      context.write(message.reply(message.content))
     }
   }
 
@@ -29,8 +29,8 @@ class EchoHandler extends InboundHandlerAdapter {
    * Sends what's queued in one batch
    * @param context where it goes
    */
-  public override channelReadComplete(context: HandlerContext): Promise<void> {
-    return context.flush()
+  public override channelReadComplete(context: HandlerContext): void {
+    context.flush()
   }
 }
 

@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 
 import type * as Photon from '../../../protocol/src/photon/index.ts'
 import type * as Packets from '../../../protocol/src/index.ts'
+import type * as Scale from '../../../protocol/src/scale/index.ts'
 import type * as Pro from '../../../protocol/src/smartfox/pro/index.ts'
 import type * as X2 from '../../../protocol/src/smartfox/x2/index.ts'
 
@@ -40,6 +41,13 @@ export class Source {
     return import(`${Source.root}/src/smartfox/x2/index.ts`) as Promise<
       typeof X2
     >
+  }
+
+  /**
+   * The scaling layer
+   */
+  public static scale(): Promise<typeof Scale> {
+    return import(`${Source.root}/src/scale/index.ts`) as Promise<typeof Scale>
   }
 
   /**

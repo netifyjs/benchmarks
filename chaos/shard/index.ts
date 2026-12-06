@@ -236,8 +236,8 @@ class PlayerHandler extends SimpleInboundHandler<string> {
    * Hangs up on a bot whose connection broke
    * @param context the bot's connection
    */
-  public override exceptionCaught(context: HandlerContext): Promise<void> {
-    return context.close()
+  public override exceptionCaught(context: HandlerContext): void {
+    context.close()
   }
 
   /**
@@ -254,7 +254,7 @@ class PlayerHandler extends SimpleInboundHandler<string> {
    * @param reply what to send
    */
   private answer(context: HandlerContext, reply: object): void {
-    context.writeAndFlushSync(`${JSON.stringify(reply)}\n`)
+    context.writeAndFlush(`${JSON.stringify(reply)}\n`)
   }
 }
 
