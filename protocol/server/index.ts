@@ -34,7 +34,7 @@ switch (variant) {
 
   case 'photon': {
     const { PhotonHost } = await import('./photon/index.ts')
-    await PhotonHost.listen(port, link, gateway)
+    await PhotonHost.listen(port, link, gateway, scenario.layout === 'routed')
     break
   }
 

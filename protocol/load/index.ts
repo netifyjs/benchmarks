@@ -215,7 +215,7 @@ class Load {
       case 'pro-json': {
         const { ProLoad } = await import('./pro/index.ts')
         return ProLoad.sit(
-          this.port,
+          this.scenario.portOf(this.port, place.zone),
           place,
           this.workload,
           this.variant === 'pro-json',
@@ -224,7 +224,11 @@ class Load {
 
       case 'x2': {
         const { X2Load } = await import('./x2/index.ts')
-        return X2Load.sit(this.port, place, this.workload)
+        return X2Load.sit(
+          this.scenario.portOf(this.port, place.zone),
+          place,
+          this.workload,
+        )
       }
 
       case 'photon':
@@ -232,6 +236,7 @@ class Load {
         const { PhotonLoad } = await import('./photon/index.ts')
         return PhotonLoad.sit(
           this.port,
+          this.scenario.portOf(this.port + 2, place.zone),
           place,
           this.workload,
           this.variant === 'photon' ? 'tcp' : 'udp',

@@ -6,7 +6,7 @@ export type Workload = 'chat' | 'echo'
 /**
  * How the server is spread over cores
  */
-export type Layout = 'process' | 'cluster' | 'gateway' | 'cores'
+export type Layout = 'process' | 'cluster' | 'gateway' | 'cores' | 'routed'
 
 /**
  * What the chat filter of a run has to deal with
@@ -68,6 +68,11 @@ export class Scenario {
    * Workers a cluster runs
    */
   public static readonly WORKERS: number = 4
+
+  /**
+   * Ports between one worker's listeners and the next
+   */
+  public static readonly STRIDE: number = 4
 
   /**
    * Zones, each placed on one worker
@@ -144,10 +149,43 @@ export class Scenario {
       Number(Bun.env['BENCH_ROOMS'] ?? 10),
       Number(Bun.env['BENCH_MEMBERS'] ?? 20),
       Number(Bun.env['BENCH_DEPTH'] ?? 4),
-      layout === 'cluster' || layout === 'gateway' || layout === 'cores'
-        ? layout
-        : 'process',
+      Scenario.layoutOf(layout),
     )
+  }
+
+  /**
+   * The layout a name stands for, one process for anything unknown
+   * @param name what a variant or variable called it
+   */
+  public static layoutOf(name: string | undefined): Layout {
+    return name === 'cluster' ||
+      name === 'gateway' ||
+      name === 'cores' ||
+      name === 'routed'
+      ? name
+      : 'process'
+  }
+
+  /**
+   * Where a worker listens, its own port when clients are routed to it
+   * @param port where the first worker listens
+   * @param shard the worker, or null outside a cluster
+   */
+  public listenPort(port: number, shard: number | null): number {
+    return this.layout === 'routed' && shard !== null
+      ? port + shard * Scenario.STRIDE
+      : port
+  }
+
+  /**
+   * Where a member of a zone connects, its zone's worker when clients are routed
+   * @param port where the first worker listens
+   * @param zone which zone, counted from zero
+   */
+  public portOf(port: number, zone: number): number {
+    return this.layout === 'routed'
+      ? port + (zone % Scenario.WORKERS) * Scenario.STRIDE
+      : port
   }
 
   /**

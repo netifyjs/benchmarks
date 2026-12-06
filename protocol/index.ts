@@ -306,10 +306,7 @@ class Variant {
    */
   public static parse(name: string, against: string | null): Variant[] {
     const [client = 'bare', spread = 'process'] = name.split('/')
-    const layout: Layout =
-      spread === 'cluster' || spread === 'gateway' || spread === 'cores'
-        ? spread
-        : 'process'
+    const layout: Layout = Scenario.layoutOf(spread)
     const row = new Variant(name, client, layout, null)
     const pinned = Bun.env['BENCH_NETIFY'] !== undefined
     if (against === null || (client.startsWith('bare') && !pinned)) return [row]
