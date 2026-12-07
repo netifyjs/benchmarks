@@ -18,7 +18,7 @@ import {
 } from '../../control.ts'
 
 /**
- * Echoes binary frames and joins the room
+ * Echoes binary frames, flushing once per read, and joins the room
  * @class
  */
 class EchoHandler extends InboundHandlerAdapter {
@@ -31,6 +31,14 @@ class EchoHandler extends InboundHandlerAdapter {
     if (message instanceof BinaryWebSocketFrame) {
       context.write(message.content)
     }
+  }
+
+  /**
+   * Sends what's queued
+   * @param context where it goes
+   */
+  public override channelReadComplete(context: HandlerContext): void {
+    context.flush()
   }
 
   /**
