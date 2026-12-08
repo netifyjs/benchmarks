@@ -21,6 +21,18 @@ switch (variant) {
     break
   }
 
+  case 'rawjson':
+  case 'rawxml':
+  case 'rawmsgpack': {
+    const { RawServer } = await import('./raw/index.ts')
+    const name = variant.slice(3)
+    if (name === 'json' || name === 'xml' || name === 'msgpack') {
+      await RawServer.listen(port, scenario, name)
+    }
+
+    break
+  }
+
   case 'kit':
   case 'kitplain': {
     const { KitServer } = await import('./kit/index.ts')

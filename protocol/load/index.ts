@@ -200,6 +200,23 @@ class Load {
         )
       }
 
+      case 'rawjson':
+      case 'rawxml':
+      case 'rawmsgpack': {
+        const { FormatLoad } = await import('./format/index.ts')
+        const name = this.variant.slice(3)
+        if (name !== 'json' && name !== 'xml' && name !== 'msgpack') {
+          throw new Error('Format is unknown')
+        }
+
+        return FormatLoad.sit(
+          this.scenario.portOf(this.port, place.zone),
+          place,
+          this.workload,
+          name,
+        )
+      }
+
       case 'binary':
       case 'kit':
       case 'kitplain': {

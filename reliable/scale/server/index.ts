@@ -42,6 +42,7 @@ const echo = new Echo()
 const server = await new ReliableBootstrap()
   .options({
     maxPeers: 100_000,
+    maxPeersPerAddress: 100_000,
     encryption: Bun.env.BENCH_ENCRYPT === '1',
   })
   .handler((channel: DatagramChannel): void => {

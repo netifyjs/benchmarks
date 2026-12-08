@@ -7,11 +7,6 @@
         "value": 2454131.2
       },
       {
-        "name": "netify",
-        "runtime": "bun",
-        "value": 4344518.4
-      },
-      {
         "name": "node:net",
         "runtime": "bun",
         "value": 4199814.4
@@ -45,17 +40,17 @@
         "name": "perfect-net",
         "runtime": "bun",
         "value": 1106676.2000000002
+      },
+      {
+        "name": "netify",
+        "runtime": "bun",
+        "value": 4344281.6
       }
     ],
     "broadcast": []
   },
   "udp": {
     "echo": [
-      {
-        "name": "netify",
-        "runtime": "bun",
-        "value": 245383
-      },
       {
         "name": "Bun.udpSocket",
         "runtime": "bun",
@@ -65,6 +60,11 @@
         "name": "node:dgram",
         "runtime": "bun",
         "value": 184639.8
+      },
+      {
+        "name": "netify",
+        "runtime": "bun",
+        "value": 244184.80000000002
       }
     ],
     "broadcast": []
@@ -94,7 +94,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 1238607.8
+        "value": 1277940.8
       }
     ],
     "broadcast": [
@@ -121,17 +121,12 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 4070000
+        "value": 4060000
       }
     ]
   },
   "http": {
     "echo": [
-      {
-        "name": "netify",
-        "runtime": "bun",
-        "value": 458595.19999999995
-      },
       {
         "name": "Bun.serve",
         "runtime": "bun",
@@ -141,6 +136,11 @@
         "name": "node:http",
         "runtime": "bun",
         "value": 185428.39999999997
+      },
+      {
+        "name": "netify",
+        "runtime": "bun",
+        "value": 442985.6
       }
     ],
     "broadcast": []
@@ -151,11 +151,6 @@
         "name": "Netty",
         "runtime": "java",
         "value": 8916563.2
-      },
-      {
-        "name": "netify",
-        "runtime": "bun",
-        "value": 14706118.400000002
       },
       {
         "name": "node:net",
@@ -171,17 +166,17 @@
         "name": "perfect-net",
         "runtime": "bun",
         "value": 4007030.6000000006
+      },
+      {
+        "name": "netify",
+        "runtime": "bun",
+        "value": 14556307.200000001
       }
     ],
     "broadcast": []
   },
   "httpcores": {
     "echo": [
-      {
-        "name": "netify",
-        "runtime": "bun",
-        "value": 1640691.2
-      },
       {
         "name": "Bun.serve",
         "runtime": "bun",
@@ -191,6 +186,11 @@
         "name": "node:http",
         "runtime": "bun",
         "value": 407215.60000000003
+      },
+      {
+        "name": "netify",
+        "runtime": "bun",
+        "value": 1624720
       }
     ],
     "broadcast": []
@@ -210,7 +210,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 1660630.2
+        "value": 1735026.2
       }
     ],
     "broadcast": []
@@ -220,7 +220,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 806692
+        "value": 830159.4
       }
     ],
     "broadcast": []
