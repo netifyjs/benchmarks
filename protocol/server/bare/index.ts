@@ -293,18 +293,26 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
     if (seat?.room !== room) return
 
     const size = frame.readableBytes
+    const length = BareServer.head - 4 + size
+    const id = seat.id
     const line = new Uint8Array(BareServer.head + size)
-    const view = new DataView(line.buffer)
-    view.setUint32(0, BareServer.head - 4 + size)
-    view.setUint8(4, BareOperation.SAY)
-    view.setUint16(5, room)
-    view.setUint32(7, seat.id)
-    line.set(
-      frame.array.subarray(
-        frame.arrayOffset + frame.readerIndex,
-        frame.arrayOffset + frame.writerIndex,
-      ),
+    line[0] = length >>> 24
+    line[1] = length >>> 16
+    line[2] = length >>> 8
+    line[3] = length
+    line[4] = BareOperation.SAY
+    line[5] = room >>> 8
+    line[6] = room
+    line[7] = id >>> 24
+    line[8] = id >>> 16
+    line[9] = id >>> 8
+    line[10] = id
+    ByteBuf.copyBytes(
+      frame.array,
+      frame.arrayOffset + frame.readerIndex,
+      line,
       BareServer.head,
+      size,
     )
 
     const link = this.link
@@ -398,7 +406,7 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
   private readonly forwarded = (data: unknown): void => {
     if (!(data instanceof Uint8Array)) return
 
-    this.tell(new DataView(data.buffer, data.byteOffset).getUint16(5), data, null)
+    this.tell(((data[5] ?? 0) << 8) | (data[6] ?? 0), data, null)
   }
 
   /**

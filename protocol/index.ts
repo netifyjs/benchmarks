@@ -308,8 +308,9 @@ class Variant {
     const [client = 'bare', spread = 'process'] = name.split('/')
     const layout: Layout = Scenario.layoutOf(spread)
     const shared = layout === 'cluster' || layout === 'gateway'
-    if (client.startsWith('kit') && shared) {
-      throw new Error('Kit only runs in one process or routed')
+    const packets = ['binary', 'json', 'xml', 'msgpack']
+    if ((client.startsWith('kit') || packets.includes(client)) && shared) {
+      throw new Error('Packet servers only run in one process or routed')
     }
 
     const row = new Variant(name, client, layout, null)

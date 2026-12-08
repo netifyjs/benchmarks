@@ -188,6 +188,19 @@ class Load {
         return UdpLoad.sit(this.port, place, this.workload)
       }
 
+      case 'json':
+      case 'xml':
+      case 'msgpack': {
+        const { FormatLoad } = await import('./format/index.ts')
+        return FormatLoad.sit(
+          this.scenario.portOf(this.port, place.zone),
+          place,
+          this.workload,
+          this.variant,
+        )
+      }
+
+      case 'binary':
       case 'kit':
       case 'kitplain': {
         const { BareLoad } = await import('./bare/index.ts')

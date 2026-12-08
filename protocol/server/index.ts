@@ -7,6 +7,20 @@ const port = Number(Bun.argv[3])
 const scenario = Scenario.inherited()
 
 switch (variant) {
+  case 'binary': {
+    const { BinaryServer } = await import('./binary/index.ts')
+    await BinaryServer.listen(port, scenario)
+    break
+  }
+
+  case 'json':
+  case 'xml':
+  case 'msgpack': {
+    const { FormatServer } = await import('./format/index.ts')
+    await FormatServer.listen(port, scenario, variant)
+    break
+  }
+
   case 'kit':
   case 'kitplain': {
     const { KitServer } = await import('./kit/index.ts')
