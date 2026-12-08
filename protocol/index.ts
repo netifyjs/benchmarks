@@ -307,6 +307,11 @@ class Variant {
   public static parse(name: string, against: string | null): Variant[] {
     const [client = 'bare', spread = 'process'] = name.split('/')
     const layout: Layout = Scenario.layoutOf(spread)
+    const shared = layout === 'cluster' || layout === 'gateway'
+    if (client.startsWith('kit') && shared) {
+      throw new Error('Kit only runs in one process or routed')
+    }
+
     const row = new Variant(name, client, layout, null)
     const pinned = Bun.env['BENCH_NETIFY'] !== undefined
     if (against === null || (client.startsWith('bare') && !pinned)) return [row]
@@ -343,11 +348,7 @@ class Variant {
    * Whether the load talks to this row in datagrams
    */
   public get datagrams(): boolean {
-    return (
-      this.client === 'bare-udp' ||
-      this.client === 'photon-udp' ||
-      this.client === 'photon-client'
-    )
+    return this.client === 'bare-udp'
   }
 }
 
@@ -553,8 +554,7 @@ class Bench {
           other.bare &&
           other.layout === variant.layout &&
           other.datagrams === variant.datagrams &&
-          (variant.datagrams ||
-            (other.client === 'bare-others') === (variant.client === 'photon')),
+          (variant.datagrams || other.client !== 'bare-others'),
       )
       const against =
         baseline ??
@@ -594,10 +594,10 @@ const workload = Bun.argv[2] ?? 'chat'
 const names = (
   Bun.argv[3] ??
   (workload === 'echo'
-    ? 'bare,pro,pro-json,x2,photon'
+    ? 'bare'
     : workload === 'scale'
-      ? 'bare,bare/cluster,bare/gateway,pro,pro/cluster,pro/gateway,x2,x2/cluster,x2/gateway,photon,photon/cluster,photon/gateway'
-      : 'bare,bare-others,pro,x2,photon')
+      ? 'bare,bare/cluster,bare/gateway'
+      : 'bare,bare-others')
 ).split(',')
 const against = Bun.env['BENCH_AGAINST'] ?? null
 

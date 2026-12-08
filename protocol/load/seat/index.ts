@@ -16,23 +16,12 @@ export class Seat {
   public readonly request: Uint8Array
 
   /**
-   * The request as a packet for the connection's own handlers, or null
-   */
-  public readonly packet: object | null
-
-  /**
    * @param channel the member's connection
    * @param request the request it repeats, as it goes on the wire
-   * @param packet the request as a packet, or null
    */
-  private constructor(
-    channel: Channel,
-    request: Uint8Array,
-    packet: object | null,
-  ) {
+  private constructor(channel: Channel, request: Uint8Array) {
     this.channel = channel
     this.request = request
-    this.packet = packet
   }
 
   /**
@@ -41,16 +30,7 @@ export class Seat {
    * @param request the request it repeats, as it goes on the wire
    */
   public static of(channel: Channel, request: Uint8Array): Seat {
-    return new Seat(channel, request, null)
-  }
-
-  /**
-   * A member whose connection has to encode every request itself
-   * @param channel the member's connection
-   * @param packet the request it repeats
-   */
-  public static encoding(channel: Channel, packet: object): Seat {
-    return new Seat(channel, new Uint8Array(0), packet)
+    return new Seat(channel, request)
   }
 }
 

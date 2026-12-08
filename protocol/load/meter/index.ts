@@ -58,108 +58,6 @@ export type Armed = {
 }
 
 /**
- * Counts decoded messages on a connection that keeps its own handlers
- * @class
- */
-export class Counter extends InboundHandlerAdapter implements Gauge {
-  /**
-   * Messages received before counting started
-   */
-  public seen: number
-
-  /**
-   * Shared count of deliveries
-   */
-  private readonly tally: Tally
-
-  /**
-   * The connection requests go out on
-   */
-  private readonly channel: Channel
-
-  /**
-   * The request every send repeats
-   */
-  private readonly packet: object
-
-  /**
-   * Deliveries that pay for one more request
-   */
-  private readonly fan: number
-
-  /**
-   * Whether counting has started
-   */
-  private measuring: boolean
-
-  /**
-   * Deliveries not yet paid back with a request
-   */
-  private credit: number
-
-  /**
-   * @param tally shared count of deliveries
-   * @param channel the connection requests go out on
-   * @param packet the request every send repeats
-   * @param fan deliveries that pay for one more request
-   */
-  public constructor(
-    tally: Tally,
-    channel: Channel,
-    packet: object,
-    fan: number,
-  ) {
-    super()
-
-    this.seen = 0
-    this.tally = tally
-    this.channel = channel
-    this.packet = packet
-    this.fan = fan
-    this.measuring = false
-    this.credit = 0
-  }
-
-  /**
-   * Counts one delivery and sends the requests it pays for
-   * @param _context the connection
-   * @param message a decoded packet
-   */
-  public override channelRead(_context: HandlerContext, message: unknown): void {
-    if (typeof message !== 'object' || message === null) return
-
-    if (!this.measuring) {
-      this.seen += 1
-      return
-    }
-
-    this.tally.frames += 1
-    this.credit += 1
-    if (this.credit < this.fan) return
-
-    this.credit -= this.fan
-    this.send(1)
-  }
-
-  /**
-   * Starts counting
-   */
-  public measure(): void {
-    this.measuring = true
-  }
-
-  /**
-   * Sends requests through the connection's handlers
-   * @param count how many requests
-   */
-  public send(count: number): void {
-    for (let sent = 0; sent < count; sent++) {
-      this.channel.writeAndFlush(this.packet)
-    }
-  }
-}
-
-/**
  * Counts what one connection receives and keeps its requests in flight
  * @class
  */
@@ -200,11 +98,6 @@ export class Meter extends InboundHandlerAdapter implements Gauge {
   private readonly fan: number
 
   /**
-   * Whether deliveries end in a zero byte
-   */
-  private readonly delimited: boolean
-
-  /**
    * Bytes in one delivery, or 0 before it's known
    */
   private frame: number
@@ -225,7 +118,6 @@ export class Meter extends InboundHandlerAdapter implements Gauge {
    * @param request one request as it goes on the wire
    * @param depth requests kept in flight
    * @param fan deliveries that pay for one more request
-   * @param delimited whether deliveries end in a zero byte
    */
   public constructor(
     tally: Tally,
@@ -233,7 +125,6 @@ export class Meter extends InboundHandlerAdapter implements Gauge {
     request: Uint8Array,
     depth: number,
     fan: number,
-    delimited: boolean,
   ) {
     super()
 
@@ -244,7 +135,6 @@ export class Meter extends InboundHandlerAdapter implements Gauge {
     this.copies = Math.max(depth, 16)
     this.requests = new Uint8Array(this.size * this.copies)
     this.fan = fan
-    this.delimited = delimited
     this.frame = 0
     this.partial = 0
     this.credit = 0
@@ -252,23 +142,6 @@ export class Meter extends InboundHandlerAdapter implements Gauge {
     for (let copy = 0; copy < this.copies; copy++) {
       this.requests.set(request, copy * this.size)
     }
-  }
-
-  /**
-   * Zero bytes in a chunk
-   * @param chunk what arrived
-   */
-  private static zeros(chunk: ByteBuf): number {
-    const bytes = chunk.array.subarray(
-      chunk.arrayOffset + chunk.readerIndex,
-      chunk.arrayOffset + chunk.writerIndex,
-    )
-    let count = 0
-    for (let at = bytes.indexOf(0); at !== -1; at = bytes.indexOf(0, at + 1)) {
-      count += 1
-    }
-
-    return count
   }
 
   /**
@@ -280,13 +153,11 @@ export class Meter extends InboundHandlerAdapter implements Gauge {
     if (!(message instanceof ByteBuf)) return
 
     if (this.frame === 0) {
-      this.seen += this.delimited ? Meter.zeros(message) : message.readableBytes
+      this.seen += message.readableBytes
       return
     }
 
-    const frames = this.delimited
-      ? Meter.zeros(message)
-      : this.whole(message.readableBytes)
+    const frames = this.whole(message.readableBytes)
     this.tally.frames += frames
     this.credit += frames
     if (this.credit < this.fan) return
@@ -298,7 +169,7 @@ export class Meter extends InboundHandlerAdapter implements Gauge {
 
   /**
    * Fixes the delivery size and starts counting
-   * @param frame bytes in one delivery, 1 for delimited ones
+   * @param frame bytes in one delivery
    */
   public measure(frame: number): void {
     this.frame = frame

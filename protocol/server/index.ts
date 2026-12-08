@@ -5,40 +5,23 @@ import { Scenario } from '../scenario/index.ts'
 const variant = Bun.argv[2] ?? 'bare'
 const port = Number(Bun.argv[3])
 const scenario = Scenario.inherited()
-const link =
-  Cluster.workerId === null || scenario.layout === 'cores'
-    ? null
-    : await ShardLink.open()
-const gateway =
-  link !== null && scenario.layout === 'gateway' ? new Gateway(link) : null
 
 switch (variant) {
-  case 'pro': {
-    const { ProServer } = await import('./pro/index.ts')
-    await ProServer.listen(port, scenario, link, gateway)
-    break
-  }
-
-  case 'x2': {
-    const { X2Server } = await import('./x2/index.ts')
-    await X2Server.listen(port, scenario, link, gateway)
-    break
-  }
-
   case 'kit':
   case 'kitplain': {
     const { KitServer } = await import('./kit/index.ts')
-    await KitServer.listen(port, scenario, variant === 'kit', link, gateway)
-    break
-  }
-
-  case 'photon': {
-    const { PhotonHost } = await import('./photon/index.ts')
-    await PhotonHost.listen(port, link, gateway, scenario.layout === 'routed')
+    await KitServer.listen(port, scenario, variant === 'kit')
     break
   }
 
   default: {
+    const link =
+      Cluster.workerId === null || scenario.layout === 'cores'
+        ? null
+        : await ShardLink.open()
+    const gateway =
+      link !== null && scenario.layout === 'gateway' ? new Gateway(link) : null
+
     const { BareServer } = await import('./bare/index.ts')
     await BareServer.listen(port, scenario, link, gateway)
 

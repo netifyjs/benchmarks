@@ -2,7 +2,6 @@ import {
   Bootstrap,
   InboundHandlerAdapter,
   type Channel,
-  type ChannelHandler,
   type HandlerContext,
 } from '@netifyjs/netify'
 
@@ -35,16 +34,11 @@ export class Inbox extends InboundHandlerAdapter {
   }
 
   /**
-   * Connects to a local server with a codec and an inbox behind it
+   * Connects to a local server with an inbox behind it
    * @param port where the server listens
-   * @param codec turns bytes into packets
    * @param inbox where the packets are kept
    */
-  public static connect(
-    port: number,
-    codec: ChannelHandler | null,
-    inbox: Inbox,
-  ): Promise<Channel> {
+  public static connect(port: number, inbox: Inbox): Promise<Channel> {
     return new Bootstrap()
       .options({
         /**
@@ -53,10 +47,6 @@ export class Inbox extends InboundHandlerAdapter {
         logger: new SilentLogger(),
       })
       .handler((channel: Channel): void => {
-        if (codec !== null) {
-          channel.pipeline.addLast<ChannelHandler>('codec', codec)
-        }
-
         channel.pipeline.addLast<Inbox>('inbox', inbox)
       })
       .connect({

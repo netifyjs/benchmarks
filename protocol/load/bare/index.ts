@@ -23,7 +23,7 @@ export class BareLoad {
     apart: boolean,
   ): Promise<Seat> {
     const inbox = new Inbox()
-    const channel = await Inbox.connect(port, null, inbox)
+    const channel = await Inbox.connect(port, inbox)
 
     channel.send(BareLoad.frame(1, place.index, ''))
     await inbox.next<ByteBuf>(ByteBuf)

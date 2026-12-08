@@ -1,13 +1,7 @@
 import type { ChannelHandler } from '@netifyjs/netify'
 
 import { Scenario, type Workload } from '../scenario/index.ts'
-import {
-  type Armed,
-  Counter,
-  type Gauge,
-  Meter,
-  Tally,
-} from './meter/index.ts'
+import { type Armed, type Gauge, Meter, Tally } from './meter/index.ts'
 import { Place, Seat } from './seat/index.ts'
 
 /**
@@ -65,9 +59,7 @@ class Load {
   private get fan(): number {
     if (this.workload === 'echo') return 1
 
-    return this.variant.startsWith('photon') ||
-      this.variant === 'bare-others' ||
-      this.variant === 'bare-udp'
+    return this.variant === 'bare-others' || this.variant === 'bare-udp'
       ? this.scenario.members - 1
       : this.scenario.members
   }
@@ -79,7 +71,6 @@ class Load {
    */
   public async fill(share: number, shares: number): Promise<void> {
     const { zones, rooms, members, depth } = this.scenario
-    const delimited = this.variant.startsWith('pro')
     const seats: (Seat | Armed)[] = []
 
     for (let zone = 0; zone < zones; zone++) {
@@ -100,16 +91,13 @@ class Load {
     }
 
     await Bun.sleep(1500)
-    let counted = delimited
+    let counted = false
     for (const seat of seats) {
-      if (!(seat instanceof Seat)) {
-        counted = true
-        this.meters.push(seat.arm(this.tally, this.fan))
-      } else if (seat.packet === null) {
-        this.meters.push(this.meter(seat, depth, delimited))
+      if (seat instanceof Seat) {
+        this.meters.push(this.meter(seat, depth))
       } else {
         counted = true
-        this.meters.push(this.counter(seat, seat.packet))
+        this.meters.push(seat.arm(this.tally, this.fan))
       }
     }
 
@@ -120,16 +108,14 @@ class Load {
    * Swaps a member's handlers for one that counts bytes
    * @param seat the member
    * @param depth requests kept in flight
-   * @param delimited whether deliveries end in a zero byte
    */
-  private meter(seat: Seat, depth: number, delimited: boolean): Meter {
+  private meter(seat: Seat, depth: number): Meter {
     const meter = new Meter(
       this.tally,
       seat.channel,
       seat.request,
       depth,
       this.fan,
-      delimited,
     )
     for (const name of seat.channel.pipeline.names()) {
       seat.channel.pipeline.remove(name)
@@ -137,20 +123,6 @@ class Load {
 
     seat.channel.pipeline.addLast<Meter>('meter', meter)
     return meter
-  }
-
-  /**
-   * Swaps a member's last handler for one that counts decoded messages
-   * @param seat the member
-   * @param packet the request it repeats
-   */
-  private counter(seat: Seat, packet: object): Counter {
-    const counter = new Counter(this.tally, seat.channel, packet, this.fan)
-    const last = seat.channel.pipeline.names().at(-1)
-    if (last === undefined) throw new Error('Connection has no handlers')
-
-    seat.channel.pipeline.replace(last, 'counter', counter)
-    return counter
   }
 
   /**
@@ -211,43 +183,6 @@ class Load {
    */
   private async sit(place: Place): Promise<Seat | Armed> {
     switch (this.variant) {
-      case 'pro':
-      case 'pro-json': {
-        const { ProLoad } = await import('./pro/index.ts')
-        return ProLoad.sit(
-          this.scenario.portOf(this.port, place.zone),
-          place,
-          this.workload,
-          this.variant === 'pro-json',
-        )
-      }
-
-      case 'x2': {
-        const { X2Load } = await import('./x2/index.ts')
-        return X2Load.sit(
-          this.scenario.portOf(this.port, place.zone),
-          place,
-          this.workload,
-        )
-      }
-
-      case 'photon':
-      case 'photon-client': {
-        const { PhotonLoad } = await import('./photon/index.ts')
-        return PhotonLoad.sit(
-          this.port,
-          this.scenario.portOf(this.port + 2, place.zone),
-          place,
-          this.workload,
-          this.variant === 'photon' ? 'tcp' : 'udp',
-        )
-      }
-
-      case 'photon-udp': {
-        const { RawLoad } = await import('./raw/index.ts')
-        return RawLoad.sit(this.port, place, this.workload)
-      }
-
       case 'bare-udp': {
         const { UdpLoad } = await import('./udp/index.ts')
         return UdpLoad.sit(this.port, place, this.workload)

@@ -9,11 +9,6 @@ export type Workload = 'chat' | 'echo'
 export type Layout = 'process' | 'cluster' | 'gateway' | 'cores' | 'routed'
 
 /**
- * What the chat filter of a run has to deal with
- */
-export type Words = 'none' | 'clean' | 'listed'
-
-/**
  * The shape of one run, shared by the server and the load processes
  * @class
  */
@@ -22,47 +17,6 @@ export class Scenario {
    * Chat line every member sends
    */
   public static readonly TEXT: string = 'the quick brown fox jumps over 13'
-
-  /**
-   * A chat line of the same length with an unwanted word in it
-   */
-  public static readonly FOUL: string = 'the quick brown zonk jumps over 1'
-
-  /**
-   * Words the chat filter looks for
-   */
-  public static readonly UNWANTED: readonly string[] = [
-    'zonk',
-    'blarg',
-    'frell',
-    'smeg',
-    'gorram',
-    'frak',
-    'dren',
-    'shazbot',
-    'grife',
-    'nerf',
-    'poodoo',
-    'sprock',
-    'zark',
-    'belgium',
-    'feldercarb',
-    'tanj',
-    'bleem',
-    'fnord',
-    'glork',
-    'hezmana',
-    'jabber',
-    'kriff',
-    'mivonks',
-    'narf',
-    'quiznak',
-    'rutting',
-    'skrog',
-    'throck',
-    'vork',
-    'yotz',
-  ]
 
   /**
    * Workers a cluster runs
@@ -202,37 +156,12 @@ export class Scenario {
   }
 
   /**
-   * What the chat filter of this run has to deal with
-   */
-  public static words(): Words {
-    const words = Bun.env['BENCH_WORDS']
-
-    return words === 'clean' || words === 'listed' ? words : 'none'
-  }
-
-  /**
    * The chat line members send in this run
    */
   public static line(): string {
-    const line = Scenario.words() === 'listed' ? Scenario.FOUL : Scenario.TEXT
+    const line = Scenario.TEXT
     const size = Number(Bun.env['BENCH_BYTES'] ?? line.length)
 
     return line.repeat(Math.ceil(size / line.length)).slice(0, size)
-  }
-
-  /**
-   * Name of a zone
-   * @param zone which zone, counted from zero
-   */
-  public static zone(zone: number): string {
-    return `zone${String(zone)}`
-  }
-
-  /**
-   * Name of a room
-   * @param room which room of its zone, counted from zero
-   */
-  public static room(room: number): string {
-    return `room${String(room)}`
   }
 }

@@ -4,9 +4,7 @@ import {
   ServerBootstrap,
   type Channel,
   type ChannelHandler,
-  type Gateway,
   type HandlerContext,
-  type ShardLink,
 } from '@netifyjs/netify'
 
 import type {
@@ -14,19 +12,13 @@ import type {
   DirectWriter,
   Session,
 } from '../../../../protocol/src/index.ts'
-import type {
-  Mesh as MeshType,
-  Portable,
-  Reach,
-} from '../../../../protocol/src/scale/index.ts'
-import { Scenario } from '../../scenario/index.ts'
+import type { Scenario } from '../../scenario/index.ts'
 import { Source } from '../../source/index.ts'
 import { SilentLogger } from '../../../support/index.ts'
 import { BareOperation } from '../bare/index.ts'
 
 const { Closed, PacketCodec, PacketDispatcher, Protocol, on, when } =
   await Source.packets()
-const { Mesh } = await Source.scale()
 
 /**
  * A member asking to sit in a room
@@ -188,17 +180,6 @@ class KitProtocol extends Protocol implements DirectWriter {
    * @param packet what's going out
    */
   public encode(packet: unknown): Uint8Array | null {
-    if (packet instanceof Join) {
-      const bytes = new Uint8Array(7)
-      const view = new DataView(bytes.buffer)
-
-      view.setUint32(0, 3)
-      view.setUint8(4, BareOperation.JOIN)
-      view.setUint16(5, packet.room)
-
-      return bytes
-    }
-
     if (packet instanceof Seated) {
       const bytes = new Uint8Array(9)
       const view = new DataView(bytes.buffer)
@@ -285,61 +266,6 @@ class KitCodec extends PacketCodec<object> {
 }
 
 /**
- * Lets kit sessions live on the worker that owns their zone
- * @class
- */
-class KitPortable implements Portable<null> {
-  /**
-   * Writes lines as bytes for a broadcast
-   */
-  private readonly protocol: KitProtocol
-
-  /**
-   * @param protocol writes lines as bytes for a broadcast
-   */
-  public constructor(protocol: KitProtocol) {
-    this.protocol = protocol
-  }
-
-  /**
-   * Nothing is known before the join that moves it
-   */
-  public carry(): null {
-    return null
-  }
-
-  /**
-   * Nothing to give back
-   */
-  public adopt(): void {
-    return undefined
-  }
-
-  /**
-   * Whether a handler stops once the session moved
-   * @param handler one of the connection's handlers
-   */
-  public retires(handler: ChannelHandler): boolean {
-    return handler instanceof KitCodec || handler instanceof PacketDispatcher
-  }
-
-  /**
-   * Frames are the same for everyone
-   */
-  public reach(): Reach {
-    return 'socket'
-  }
-
-  /**
-   * A packet as one frame, or null
-   * @param packet what's being broadcast
-   */
-  public encode(packet: unknown): Uint8Array | null {
-    return this.protocol.encode(packet)
-  }
-}
-
-/**
  * Seats members and answers their lines
  * @class
  */
@@ -348,21 +274,6 @@ class KitRooms {
    * Members of each room
    */
   private readonly crowds: Set<Channel>[]
-
-  /**
-   * Gateway topic of each room
-   */
-  private readonly topics: string[]
-
-  /**
-   * Rooms in each zone
-   */
-  private readonly rooms: number
-
-  /**
-   * Spreads sessions over the workers, or null
-   */
-  private readonly mesh: MeshType<null> | null
 
   /**
    * Writes lines as bytes for a broadcast
@@ -377,27 +288,14 @@ class KitRooms {
   /**
    * @param scenario sizes of the run
    * @param protocol writes lines as bytes for a broadcast
-   * @param mesh spreads sessions over the workers, or null
    */
-  public constructor(
-    scenario: Scenario,
-    protocol: KitProtocol,
-    mesh: MeshType<null> | null,
-  ) {
-    const total = scenario.zones * scenario.rooms
-
+  public constructor(scenario: Scenario, protocol: KitProtocol) {
     this.crowds = Array.from(
-      { length: total },
+      { length: scenario.zones * scenario.rooms },
       (): Set<Channel> => new Set<Channel>(),
     )
-    this.topics = Array.from(
-      { length: total },
-      (_: unknown, room: number): string => `k${String(room)}`,
-    )
-    this.rooms = scenario.rooms
     this.protocol = protocol
-    this.mesh = mesh
-    this.last = (mesh?.link.id ?? 0) * 1_000_000
+    this.last = (Cluster.workerId ?? 0) * 1_000_000
   }
 
   /**
@@ -407,19 +305,9 @@ class KitRooms {
    */
   @on<Join>(Join)
   public join(session: Session<number>, packet: Join): void {
-    const channel = session.channel
-    const mesh = this.mesh
-    const zone = Scenario.zone(Math.floor(packet.room / this.rooms))
-    const bytes = mesh === null ? null : this.protocol.encode(packet)
-    if (mesh !== null && bytes !== null && mesh.move(channel, zone, bytes)) {
-      return
-    }
-
-    const topic = this.topics[packet.room]
     this.last += 1
     session.user = packet.room
-    this.crowds[packet.room]?.add(channel)
-    if (mesh !== null && topic !== undefined) mesh.fanout.join(channel, topic)
+    this.crowds[packet.room]?.add(session.channel)
     session.send(Seated.of(this.last))
   }
 
@@ -451,13 +339,9 @@ class KitRooms {
     const crowd = this.crowds[packet.room]
     if (crowd === undefined) return
 
-    const line = Line.of(BareOperation.SAY, packet.room, packet.bytes)
-    if (this.mesh !== null) {
-      this.mesh.fanout.spread(crowd, line)
-      return
-    }
-
-    const bytes = this.protocol.encode(line)
+    const bytes = this.protocol.encode(
+      Line.of(BareOperation.SAY, packet.room, packet.bytes),
+    )
     if (bytes === null) return
 
     for (const member of crowd) member.send(bytes)
@@ -474,55 +358,15 @@ export class KitServer {
    * @param port where to listen
    * @param scenario sizes of the run
    * @param direct whether echoes skip the encode step
-   * @param link connects the workers, or null
-   * @param gateway publishes room broadcasts, or null
    */
   public static async listen(
     port: number,
     scenario: Scenario,
     direct: boolean,
-    link: ShardLink | null,
-    gateway: Gateway | null,
   ): Promise<void> {
     const protocol = new KitProtocol(direct)
     const dispatcher = PacketDispatcher.of<number>()
-    const setup = (channel: Channel): void => {
-      channel.pipeline
-        .addLast<ChannelHandler>('kit', protocol.codec())
-        .addLast<typeof dispatcher>('rooms', dispatcher)
-    }
-
-    const mesh =
-      link === null
-        ? null
-        : Mesh.of<null>({
-            /**
-             * Connects the workers
-             */
-            link,
-            /**
-             * Keeps its link topics apart
-             */
-            topic: 'kit',
-            /**
-             * The kit's side of a move
-             */
-            portable: new KitPortable(protocol),
-            /**
-             * Builds a moved session's pipeline
-             */
-            setup,
-            /**
-             * Each zone on the worker its number picks
-             */
-            placement: (zone: string): number =>
-              Number(zone.slice(4)) % link.count,
-            /**
-             * Publishes room broadcasts, or null
-             */
-            gateway,
-          })
-    dispatcher.add<KitRooms>(new KitRooms(scenario, protocol, mesh))
+    dispatcher.add<KitRooms>(new KitRooms(scenario, protocol))
 
     await new ServerBootstrap()
       .options({
@@ -537,7 +381,11 @@ export class KitServer {
          */
         logger: new SilentLogger(),
       })
-      .childHandler(setup)
+      .childHandler((channel: Channel): void => {
+        channel.pipeline
+          .addLast<ChannelHandler>('kit', protocol.codec())
+          .addLast<typeof dispatcher>('rooms', dispatcher)
+      })
       .bind({
         /**
          * Loopback only
@@ -546,7 +394,7 @@ export class KitServer {
         /**
          * The port the load connects to
          */
-        port: scenario.listenPort(port, link?.id ?? null),
+        port: scenario.listenPort(port, Cluster.workerId),
       })
   }
 }
