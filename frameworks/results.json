@@ -44,7 +44,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 4344281.6
+        "value": 4625139.199999999
       }
     ],
     "broadcast": []
@@ -64,7 +64,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 244184.80000000002
+        "value": 240085.6
       }
     ],
     "broadcast": []
@@ -94,7 +94,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 1277940.8
+        "value": 1257881.4
       }
     ],
     "broadcast": [
@@ -121,7 +121,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 4060000
+        "value": 4290000
       }
     ]
   },
@@ -130,17 +130,17 @@
       {
         "name": "Bun.serve",
         "runtime": "bun",
-        "value": 179355.2
+        "value": 224778
       },
       {
         "name": "node:http",
         "runtime": "bun",
-        "value": 185428.39999999997
+        "value": 184052.8
       },
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 442985.6
+        "value": 1196953.5999999999
       }
     ],
     "broadcast": []
@@ -170,7 +170,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 14556307.200000001
+        "value": 15130028.8
       }
     ],
     "broadcast": []
@@ -180,17 +180,17 @@
       {
         "name": "Bun.serve",
         "runtime": "bun",
-        "value": 673548.8
+        "value": 804015.4
       },
       {
         "name": "node:http",
         "runtime": "bun",
-        "value": 407215.60000000003
+        "value": 409447.20000000007
       },
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 1624720
+        "value": 3694438.4000000004
       }
     ],
     "broadcast": []
@@ -210,7 +210,17 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 1735026.2
+        "value": 1676441.4
+      },
+      {
+        "name": "Socket.IO",
+        "runtime": "bun",
+        "value": 699744.7999999999
+      },
+      {
+        "name": "Colyseus",
+        "runtime": "bun",
+        "value": 1473259.6
       }
     ],
     "broadcast": []
@@ -220,7 +230,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 830159.4
+        "value": 831114.6
       }
     ],
     "broadcast": []

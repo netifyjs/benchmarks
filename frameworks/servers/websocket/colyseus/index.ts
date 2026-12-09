@@ -1,7 +1,14 @@
 import { Room, Server, type Client } from '@colyseus/core'
 import { WebSocketTransport } from '@colyseus/ws-transport'
 
-import { argumentsOf, payload, ready, runBroadcast } from '../../control.ts'
+import {
+  argumentsOf,
+  cores,
+  payload,
+  ready,
+  runBroadcast,
+  whenListening,
+} from '../../control.ts'
 
 /**
  * The one room every client joins
@@ -31,13 +38,35 @@ class GameRoom extends Room {
 }
 
 const { mode, port } = argumentsOf()
+if (cores > 1 && Bun.env.BENCH_CHILD === undefined) {
+  const children = Array.from({ length: cores }, (_: unknown, index: number) =>
+    Bun.spawn({
+      cmd: ['bun', Bun.main, mode, String(port + index)],
+      env: { ...Bun.env, BENCH_CHILD: String(index) },
+      stdout: 'ignore',
+      stderr: 'inherit',
+    }),
+  )
+  process.on('SIGTERM', (): void => {
+    for (const child of children) child.kill()
+    process.exit(0)
+  })
+  await Promise.all(
+    Array.from({ length: cores }, (_: unknown, index: number): Promise<void> =>
+      whenListening(port + index),
+    ),
+  )
+  ready()
+  await new Promise<never>((): void => undefined)
+}
+
 const server = new Server({
   transport: new WebSocketTransport({ perMessageDeflate: false }),
   greet: false,
 })
 server.define('game', GameRoom)
 await server.listen(port, '127.0.0.1')
-ready()
+if (cores === 1) ready()
 if (mode === 'broadcast') {
   runBroadcast((): void => {
     rooms[0]?.broadcast('m', payload)

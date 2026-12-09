@@ -86,11 +86,22 @@ const socketio = (): Promise<Connection> => {
 }
 
 /**
+ * Ports the server listens on, one per core for multi-port servers
+ */
+const cores = Number(process.env.BENCH_CORES ?? '1')
+
+/**
+ * Colyseus clients opened so far, spread across worker ports
+ */
+let colyseusCount = 0
+
+/**
  * Joins the Colyseus game room
  * @returns The connection
  */
 const colyseus = async (): Promise<Connection> => {
-  const client = new Client(`http://127.0.0.1:${String(port)}`)
+  const target = port + (colyseusCount++ % cores)
+  const client = new Client(`http://127.0.0.1:${String(target)}`)
   const room = await client.joinOrCreate('game')
 
   return {
@@ -422,11 +433,6 @@ const http = async (): Promise<Connection> => {
  * UDP sockets opened so far, spread over the server's ports
  */
 let udpCount = 0
-
-/**
- * Ports the server listens on, one per core
- */
-const cores = Number(process.env.BENCH_CORES ?? '1')
 
 /**
  * Opens a UDP socket aimed at the server

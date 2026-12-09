@@ -329,6 +329,22 @@ const FRAMEWORKS: readonly Framework[] = [
     folder: 'uws',
     cores: 4,
   },
+  {
+    name: 'Socket.IO',
+    runtime: 'bun',
+    protocol: 'socketio',
+    transport: 'websocket',
+    folder: 'socketio',
+    cores: 4,
+  },
+  {
+    name: 'Colyseus',
+    runtime: 'bun',
+    protocol: 'colyseus',
+    transport: 'websocket',
+    folder: 'colyseus',
+    cores: 4,
+  },
 ]
 
 /**
@@ -403,7 +419,7 @@ let lastPort = 21000 + Math.floor(Math.random() * 4000)
  * @returns The port
  */
 const nextPort = (): number => {
-  lastPort += 1
+  lastPort += 10
   return lastPort
 }
 

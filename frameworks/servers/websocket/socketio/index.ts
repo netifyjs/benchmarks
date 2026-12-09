@@ -1,8 +1,27 @@
+import cluster from 'node:cluster'
 import { Server, type Socket } from 'socket.io'
 
-import { argumentsOf, payload, ready, runBroadcast } from '../../control.ts'
+import {
+  argumentsOf,
+  cores,
+  payload,
+  ready,
+  runBroadcast,
+  whenListening,
+} from '../../control.ts'
 
 const { mode, port } = argumentsOf()
+if (cores > 1 && cluster.isPrimary) {
+  for (let index = 0; index < cores; index++) cluster.fork()
+  process.on('SIGTERM', (): void => {
+    for (const worker of Object.values(cluster.workers ?? {})) worker?.kill()
+    process.exit(0)
+  })
+  await whenListening(port)
+  ready()
+  await new Promise<never>((): void => undefined)
+}
+
 const io = new Server({
   transports: ['websocket'],
   perMessageDeflate: false,
@@ -16,7 +35,7 @@ io.on('connection', (socket: Socket): void => {
   })
 })
 io.listen(port)
-ready()
+if (cores === 1) ready()
 if (mode === 'broadcast') {
   runBroadcast((): void => {
     io.to('room').emit('m', payload)
