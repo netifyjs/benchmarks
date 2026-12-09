@@ -9,42 +9,42 @@
       {
         "name": "node:net",
         "runtime": "bun",
-        "value": 4199814.4
-      },
-      {
-        "name": "Bun.listen",
-        "runtime": "bun",
-        "value": 5433171.2
+        "value": 4565004.8
       },
       {
         "name": "NestJS",
         "runtime": "bun",
-        "value": 140063.2
+        "value": 151770.19999999998
       },
       {
         "name": "gRPC",
         "runtime": "bun",
-        "value": 156677.59999999998
+        "value": 181388.6
       },
       {
         "name": "Moleculer",
         "runtime": "bun",
-        "value": 158690.40000000002
+        "value": 180577.6
       },
       {
         "name": "ZeroMQ",
         "runtime": "node",
-        "value": 197427.59999999998
+        "value": 194246.8
       },
       {
         "name": "perfect-net",
         "runtime": "bun",
-        "value": 1106676.2000000002
+        "value": 1076705
       },
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 4625139.199999999
+        "value": 5588102.4
+      },
+      {
+        "name": "Bun.listen",
+        "runtime": "bun",
+        "value": 6368607.999999999
       }
     ],
     "broadcast": []
@@ -52,19 +52,19 @@
   "udp": {
     "echo": [
       {
+        "name": "netify",
+        "runtime": "bun",
+        "value": 314683.4
+      },
+      {
         "name": "Bun.udpSocket",
         "runtime": "bun",
-        "value": 252564.8
+        "value": 322928.4
       },
       {
         "name": "node:dgram",
         "runtime": "bun",
-        "value": 184639.8
-      },
-      {
-        "name": "netify",
-        "runtime": "bun",
-        "value": 240085.6
+        "value": 223008.8
       }
     ],
     "broadcast": []
@@ -74,54 +74,54 @@
       {
         "name": "uWebSockets.js",
         "runtime": "node",
-        "value": 1333734.4
+        "value": 1503126.5999999999
       },
       {
         "name": "ws",
         "runtime": "bun",
-        "value": 1333043.1999999997
+        "value": 1685500
       },
       {
         "name": "Socket.IO",
         "runtime": "bun",
-        "value": 354841.6
+        "value": 331993.6
       },
       {
         "name": "Colyseus",
         "runtime": "bun",
-        "value": 726496
+        "value": 695232
       },
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 1257881.4
+        "value": 1663376.4000000001
       }
     ],
     "broadcast": [
       {
         "name": "uWebSockets.js",
         "runtime": "node",
-        "value": 4340000
+        "value": 5730000
       },
       {
         "name": "ws",
         "runtime": "bun",
-        "value": 240000
+        "value": 320000
       },
       {
         "name": "Socket.IO",
         "runtime": "bun",
-        "value": 110000
+        "value": 160000
       },
       {
         "name": "Colyseus",
         "runtime": "bun",
-        "value": 240000
+        "value": 320000
       },
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 4290000
+        "value": 5600000
       }
     ]
   },
@@ -130,17 +130,17 @@
       {
         "name": "Bun.serve",
         "runtime": "bun",
-        "value": 224778
+        "value": 226226.2
       },
       {
         "name": "node:http",
         "runtime": "bun",
-        "value": 184052.8
+        "value": 184260.40000000002
       },
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 1196953.5999999999
+        "value": 1280844.8
       }
     ],
     "broadcast": []
@@ -155,22 +155,22 @@
       {
         "name": "node:net",
         "runtime": "bun",
-        "value": 14028960.000000002
-      },
-      {
-        "name": "Bun.listen",
-        "runtime": "bun",
-        "value": 17961248
+        "value": 14962342.4
       },
       {
         "name": "perfect-net",
         "runtime": "bun",
-        "value": 4007030.6000000006
+        "value": 3822204.1999999993
       },
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 15130028.8
+        "value": 18012435.2
+      },
+      {
+        "name": "Bun.listen",
+        "runtime": "bun",
+        "value": 20306713.599999998
       }
     ],
     "broadcast": []
@@ -180,17 +180,17 @@
       {
         "name": "Bun.serve",
         "runtime": "bun",
-        "value": 804015.4
+        "value": 816631.3999999999
       },
       {
         "name": "node:http",
         "runtime": "bun",
-        "value": 409447.20000000007
+        "value": 443699.19999999995
       },
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 3694438.4000000004
+        "value": 4128412.8000000007
       }
     ],
     "broadcast": []
@@ -200,27 +200,27 @@
       {
         "name": "ws",
         "runtime": "bun",
-        "value": 1727398.1999999997
+        "value": 2215014.6
       },
       {
         "name": "uWebSockets.js",
         "runtime": "node",
-        "value": 1718528.2000000002
-      },
-      {
-        "name": "netify",
-        "runtime": "bun",
-        "value": 1676441.4
+        "value": 2189545.6
       },
       {
         "name": "Socket.IO",
         "runtime": "bun",
-        "value": 699744.7999999999
+        "value": 652791.2
       },
       {
         "name": "Colyseus",
         "runtime": "bun",
-        "value": 1473259.6
+        "value": 1483366.6
+      },
+      {
+        "name": "netify",
+        "runtime": "bun",
+        "value": 2186072.2
       }
     ],
     "broadcast": []
@@ -230,7 +230,7 @@
       {
         "name": "netify",
         "runtime": "bun",
-        "value": 831114.6
+        "value": 1056168.4
       }
     ],
     "broadcast": []

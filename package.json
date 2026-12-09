@@ -16,6 +16,8 @@
     "chaos": "bun chaos/index.ts",
     "fanout": "bun fanout/index.ts",
     "protocol": "bun protocol/index.ts",
+    "ring": "bun ring/index.ts",
+    "compression": "bun compression/index.ts",
     "typecheck": "bun --bun tsc --noEmit"
   },
   "dependencies": {
