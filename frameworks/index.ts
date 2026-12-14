@@ -101,6 +101,13 @@ const FRAMEWORKS: readonly Framework[] = [
     folder: 'netify',
   },
   {
+    name: 'netify',
+    runtime: 'node',
+    protocol: 'tcp',
+    transport: 'tcp',
+    folder: 'netify',
+  },
+  {
     name: 'node:net',
     runtime: 'bun',
     protocol: 'tcp',
@@ -164,6 +171,13 @@ const FRAMEWORKS: readonly Framework[] = [
     folder: 'netify',
   },
   {
+    name: 'netify',
+    runtime: 'node',
+    protocol: 'udp',
+    transport: 'udp',
+    folder: 'netify',
+  },
+  {
     name: 'Bun.udpSocket',
     runtime: 'bun',
     protocol: 'udp',
@@ -185,6 +199,13 @@ const FRAMEWORKS: readonly Framework[] = [
     folder: 'netify',
   },
   {
+    name: 'netify',
+    runtime: 'node',
+    protocol: 'http',
+    transport: 'http',
+    folder: 'netify',
+  },
+  {
     name: 'Bun.serve',
     runtime: 'bun',
     protocol: 'http',
@@ -201,6 +222,13 @@ const FRAMEWORKS: readonly Framework[] = [
   {
     name: 'netify',
     runtime: 'bun',
+    protocol: 'raw',
+    transport: 'websocket',
+    folder: 'netify',
+  },
+  {
+    name: 'netify',
+    runtime: 'node',
     protocol: 'raw',
     transport: 'websocket',
     folder: 'netify',
@@ -236,6 +264,14 @@ const FRAMEWORKS: readonly Framework[] = [
   {
     name: 'netify',
     runtime: 'bun',
+    protocol: 'tcp',
+    transport: 'tcp',
+    folder: 'netify',
+    cores: 4,
+  },
+  {
+    name: 'netify',
+    runtime: 'node',
     protocol: 'tcp',
     transport: 'tcp',
     folder: 'netify',
@@ -283,7 +319,23 @@ const FRAMEWORKS: readonly Framework[] = [
   },
   {
     name: 'netify',
+    runtime: 'node',
+    protocol: 'udp',
+    transport: 'udp',
+    folder: 'netify',
+    cores: 4,
+  },
+  {
+    name: 'netify',
     runtime: 'bun',
+    protocol: 'http',
+    transport: 'http',
+    folder: 'netify',
+    cores: 4,
+  },
+  {
+    name: 'netify',
+    runtime: 'node',
     protocol: 'http',
     transport: 'http',
     folder: 'netify',
@@ -308,6 +360,14 @@ const FRAMEWORKS: readonly Framework[] = [
   {
     name: 'netify',
     runtime: 'bun',
+    protocol: 'raw',
+    transport: 'websocket',
+    folder: 'netify',
+    cores: 4,
+  },
+  {
+    name: 'netify',
+    runtime: 'node',
     protocol: 'raw',
     transport: 'websocket',
     folder: 'netify',
@@ -628,7 +688,9 @@ const chosen = FRAMEWORKS.filter(
     filters.some(
       (filter: string): boolean =>
         filter === keyOf(framework) ||
-        filter === `${keyOf(framework)}/${framework.folder}`,
+        filter === `${keyOf(framework)}/${framework.folder}` ||
+        filter ===
+          `${keyOf(framework)}/${framework.folder}:${framework.runtime}`,
     ),
 )
 
@@ -720,7 +782,10 @@ const merged: Partial<Record<GroupKey, Group>> = { ...previous }
 const mergeResults = (before: Result[] = [], after: Result[]): Result[] => [
   ...before.filter(
     (old: Result): boolean =>
-      !after.some((result: Result): boolean => result.name === old.name),
+      !after.some(
+        (result: Result): boolean =>
+          result.name === old.name && result.runtime === old.runtime,
+      ),
   ),
   ...after,
 ]

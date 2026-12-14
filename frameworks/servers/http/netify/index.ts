@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import {
   Cluster,
   FullHttpRequest,
@@ -48,7 +49,7 @@ class HelloHandler extends InboundHandlerAdapter<unknown> {
 const { port } = argumentsOf()
 if (cores > 1 && Cluster.workerId === null) {
   const cluster = new Cluster({
-    script: Bun.main,
+    script: fileURLToPath(import.meta.url),
     workers: cores,
     argv: process.argv.slice(2),
     restart: false,

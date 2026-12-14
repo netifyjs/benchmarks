@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import {
   Cluster,
   DatagramBootstrap,
@@ -38,10 +39,14 @@ const { port } = argumentsOf()
 
 if (cores > 1 && Cluster.workerId === null) {
   const cluster = new Cluster({
-    script: import.meta.path,
+    script: fileURLToPath(import.meta.url),
     workers: cores,
-    argv: Bun.argv.slice(2),
+    argv: process.argv.slice(2),
+    restart: false,
   }).start()
+  process.on('SIGTERM', (): void => {
+    void cluster.stop().then((): never => process.exit(0))
+  })
   await cluster.whenReady()
   ready()
 } else {

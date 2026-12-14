@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import {
   BinaryWebSocketFrame,
   Cluster,
@@ -62,7 +63,7 @@ class EchoHandler extends InboundHandlerAdapter {
 const { mode, port } = argumentsOf()
 if (cores > 1 && Cluster.workerId === null) {
   const cluster = new Cluster({
-    script: Bun.main,
+    script: fileURLToPath(import.meta.url),
     workers: cores,
     argv: process.argv.slice(2),
     restart: false,

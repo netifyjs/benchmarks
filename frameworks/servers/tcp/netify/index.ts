@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import {
   Cluster,
   InboundHandlerAdapter,
@@ -60,7 +61,7 @@ class RelayHandler extends InboundHandlerAdapter {
 const { port } = argumentsOf()
 if (cores > 1 && Cluster.workerId === null) {
   const cluster = new Cluster({
-    script: Bun.main,
+    script: fileURLToPath(import.meta.url),
     workers: cores,
     argv: process.argv.slice(2),
     restart: false,
@@ -75,14 +76,17 @@ if (cores > 1 && Cluster.workerId === null) {
     .options({ reusePort: cores > 1 })
     .childOptions({ logger: new SilentLogger() })
     .childHandler((channel: Channel): void => {
-      if (Bun.env.BENCH_RELAY === '1' || Bun.env.BENCH_RELAY === '2') {
+      if (
+        process.env.BENCH_RELAY === '1' ||
+        process.env.BENCH_RELAY === '2'
+      ) {
         channel.pipeline
           .addLast<LengthFieldBasedFrameDecoder>(
             'framer',
             new LengthFieldBasedFrameDecoder({
               maxFrameLength: 64 * 1024,
               lengthFieldLength: 4,
-              joinFrames: Bun.env.BENCH_RELAY === '2',
+              joinFrames: process.env.BENCH_RELAY === '2',
             }),
           )
           .addLast<RelayHandler>('relay', new RelayHandler())
