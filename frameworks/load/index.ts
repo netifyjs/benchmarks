@@ -37,27 +37,175 @@ const WINDOW = Number(
 )
 
 /**
- * Opens a plain WebSocket
- * @returns The connection
+ * One masked 64 byte binary WebSocket frame
+ */
+const WS_FRAME = ((): Uint8Array => {
+  const mask = [0x12, 0x34, 0x56, 0x78] as const
+  const bytes = new Uint8Array(6 + PAYLOAD.length)
+  bytes[0] = 0x82
+  bytes[1] = 0x80 | PAYLOAD.length
+  bytes[2] = mask[0]
+  bytes[3] = mask[1]
+  bytes[4] = mask[2]
+  bytes[5] = mask[3]
+  for (let index = 0; index < PAYLOAD.length; index++) {
+    bytes[6 + index] = (PAYLOAD[index] ?? 0) ^ (mask[index & 3] ?? 0)
+  }
+
+  return bytes
+})()
+
+/**
+ * Builds count masked WebSocket frames back to back
+ * @param count how many
+ */
+const wsBatchOf = (count: number): Uint8Array => {
+  const bytes = new Uint8Array(WS_FRAME.length * count)
+  for (let index = 0; index < count; index++) {
+    bytes.set(WS_FRAME, index * WS_FRAME.length)
+  }
+
+  return bytes
+}
+
+/**
+ * Batches of masked WebSocket frames up to the window, built once
+ */
+const WS_BATCHES: Uint8Array[] = Array.from(
+  { length: 65 },
+  (_: unknown, count: number): Uint8Array => wsBatchOf(count),
+)
+
+/**
+ * HTTP upgrade request for raw WebSocket sockets
+ */
+const WS_UPGRADE = new TextEncoder().encode(
+  `GET / HTTP/1.1\r\nHost: 127.0.0.1:${String(port)}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n`,
+)
+
+/**
+ * Finds the byte index right after the HTTP header terminator, or -1
+ * @param bytes buffered handshake bytes
+ */
+const headerEnd = (bytes: Uint8Array): number => {
+  for (let index = 0; index + 3 < bytes.length; index++) {
+    if (
+      bytes[index] === 0x0d &&
+      bytes[index + 1] === 0x0a &&
+      bytes[index + 2] === 0x0d &&
+      bytes[index + 3] === 0x0a
+    ) {
+      return index + 4
+    }
+  }
+
+  return -1
+}
+
+/**
+ * Opens a raw WebSocket over Bun.connect with batched RFC 6455 framing
  */
 const raw = (): Promise<Connection> => {
-  const socket = new WebSocket(`ws://127.0.0.1:${String(port)}/`)
-  socket.binaryType = 'arraybuffer'
+  let callback: () => void = (): void => undefined
+  let upgraded = false
+  let pending = new Uint8Array(0)
+  let batching = false
+  let queued = 0
 
   return new Promise<Connection>((resolve, reject): void => {
-    socket.onerror = (): void => {
-      reject(new Error('Connection failed'))
-    }
-    socket.onopen = (): void => {
-      resolve({
-        send: (): void => {
-          socket.send(PAYLOAD)
+    void Bun.connect({
+      hostname: '127.0.0.1',
+      port,
+      socket: {
+        open: (socket): void => {
+          socket.setNoDelay(true)
+          socket.write(WS_UPGRADE)
         },
-        onMessage: (callback: () => void): void => {
-          socket.onmessage = callback
+        data: (socket, chunk: Uint8Array): void => {
+          let bytes = chunk
+          if (pending.length > 0) {
+            bytes = new Uint8Array(pending.length + chunk.length)
+            bytes.set(pending)
+            bytes.set(chunk, pending.length)
+            pending = new Uint8Array(0)
+          }
+
+          let offset = 0
+          if (!upgraded) {
+            const end = headerEnd(bytes)
+            if (end < 0) {
+              pending = bytes.slice()
+              return
+            }
+
+            if (bytes[9] !== 0x31 || bytes[10] !== 0x30 || bytes[11] !== 0x31) {
+              reject(new Error('WebSocket upgrade rejected'))
+              socket.end()
+              return
+            }
+
+            upgraded = true
+            offset = end
+            resolve({
+              send: (): void => {
+                if (batching) queued += 1
+                else socket.write(WS_FRAME)
+              },
+              onMessage: (next: () => void): void => {
+                callback = next
+              },
+            })
+            if (offset >= bytes.length) return
+          }
+
+          let frames = 0
+          while (bytes.length - offset >= 2) {
+            const first = bytes[offset] ?? 0
+            const second = bytes[offset + 1] ?? 0
+            const masked = (second & 0x80) !== 0
+            let length = second & 0x7f
+            let header = 2
+            if (length === 126) {
+              if (bytes.length - offset < 4) break
+              length =
+                ((bytes[offset + 2] ?? 0) << 8) | (bytes[offset + 3] ?? 0)
+              header = 4
+            } else if (length === 127) {
+              if (bytes.length - offset < 10) break
+              length =
+                ((bytes[offset + 6] ?? 0) * 0x1000000 +
+                  (((bytes[offset + 7] ?? 0) << 16) |
+                    ((bytes[offset + 8] ?? 0) << 8) |
+                    (bytes[offset + 9] ?? 0))) >>>
+                0
+              header = 10
+            }
+
+            if (masked) header += 4
+            const total = header + length
+            if (bytes.length - offset < total) break
+
+            const opcode = first & 0x0f
+            if ((first & 0x80) !== 0 && opcode <= 2) frames += 1
+            offset += total
+          }
+
+          if (offset < bytes.length) pending = bytes.slice(offset)
+          if (frames > 0) {
+            batching = true
+            for (let index = 0; index < frames; index++) callback()
+            batching = false
+            if (queued > 0) {
+              socket.write(WS_BATCHES[queued] ?? wsBatchOf(queued))
+              queued = 0
+            }
+          }
         },
-      })
-    }
+        error: (_socket, err): void => {
+          if (!upgraded) reject(err)
+        },
+      },
+    }).catch(reject)
   })
 }
 
