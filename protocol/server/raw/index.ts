@@ -19,8 +19,8 @@ import { Source } from '../../source/index.ts'
 import { SilentLogger } from '../../../support/index.ts'
 
 const { MessagePackReader, MessagePackWriter } = (await import(
-  `${Source.root}/src/msgpack/index.ts`
-)) as typeof import('../../../../protocol/src/msgpack/index.ts')
+  `${Source.root}/src/format/msgpack/index.ts`
+)) as typeof import('../../../../protocol/src/format/msgpack/index.ts')
 
 /**
  * One packet as the parser hands it back
