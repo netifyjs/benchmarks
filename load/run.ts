@@ -5,8 +5,8 @@ const result = await new LoadGenerator({
   connections: Number(Bun.argv[3] ?? '64'),
   window: 32,
   size: 64,
-  duration: 5000,
-  warmup: 1500,
+  duration: Number(Bun.argv[4] ?? '5000'),
+  warmup: Number(Bun.argv[5] ?? '1500'),
 }).run()
 
 console.log(JSON.stringify(result))
