@@ -157,7 +157,7 @@ class PlayerHandler extends SimpleInboundHandler<string> {
         return
       }
       case 'claim': {
-        const player = await link
+        const player = await link.handoffs
           .claim<Player>(command.token)
           .catch((): null => null)
         if (player === null) {
@@ -171,7 +171,7 @@ class PlayerHandler extends SimpleInboundHandler<string> {
         return
       }
       case 'recall': {
-        const player = await link
+        const player = await link.handoffs
           .recall<Player>(command.token)
           .catch((): null => null)
         if (player === null) {
@@ -216,7 +216,7 @@ class PlayerHandler extends SimpleInboundHandler<string> {
     }
 
     try {
-      const token = link.handoff(target, { ...player, zone })
+      const token = link.handoffs.start(target, { ...player, zone })
       sent.add(token)
       players.delete(context.channel)
       this.answer(context, {

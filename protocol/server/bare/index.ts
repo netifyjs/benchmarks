@@ -159,12 +159,12 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
     this.link = link
     this.gateway = gateway
     this.others = Array.from(
-      { length: link?.count ?? 0 },
+      { length: link?.members.count ?? 0 },
       (_: unknown, shard: number): number => shard,
     ).filter((shard: number): boolean => shard !== link?.id)
     this.last = (link?.id ?? 0) * 1_000_000
 
-    if (link !== null && gateway === null) link.onRelay(this.relayed)
+    if (link !== null && gateway === null) link.bytes.onRelay(this.relayed)
     link?.on(BareServer.inward, this.forwarded)
   }
 
@@ -317,7 +317,7 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
 
     const link = this.link
     const owner =
-      link === null ? 0 : Math.floor(room / this.rooms) % link.count
+      link === null ? 0 : Math.floor(room / this.rooms) % link.members.count
     if (link !== null && owner !== link.id) {
       link.send(owner, BareServer.inward, line)
       return
@@ -396,7 +396,7 @@ export class BareServer extends InboundHandlerAdapter<ByteBuf> {
       line,
       except === null ? null : ChannelGroup.except(except),
     )
-    if (this.link !== null) this.link.relay(this.others, topic, line)
+    if (this.link !== null) this.link.bytes.relay(this.others, topic, line)
   }
 
   /**
